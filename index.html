@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Animal Match - English Learning Game</title>
+    <style>
+        :root {
+            --primary-blue: #4A90E2;
+            --light-blue: #EBF4FF;
+            --success-green: #27AE60;
+            --error-red: #E74C3C;
+            --card-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --card-hover-shadow: 0 8px 24px rgba(74, 144, 226, 0.25);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #E8F4FD 0%, #D4E8F9 50%, #E0F0F8 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 28px;
+            padding: 40px 35px 35px;
+            box-shadow: 0 20px 60px rgba(74, 144, 226, 0.15);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .game-header h1 {
+            font-size: 2.2em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #4A90E2, #357ABD);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+            letter-spacing: -0.5px;
+        }
+
+        .game-header .subtitle {
+            color: #7F8C8D;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+        .progress-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 28px;
+            font-weight: 600;
+            color: #4A90E2;
+            font-size: 0.95em;
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 8px;
+        }
+
+        .progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #D5E5F5;
+            transition: all 0.3s ease;
+        }
+
+        .progress-dot.completed {
+            background: #27AE60;
+            box-shadow: 0 0 12px rgba(39, 174, 96, 0.4);
+            transform: scale(1.2);
+        }
+
+        .animals-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+            margin-bottom: 35px;
+            min-height: 110px;
+            padding: 15px;
+            background: #F8FBFE;
+            border-radius: 20px;
+            border: 2px dashed #D5E5F5;
+            transition: all 0.3s ease;
+        }
+
+        .animal-card {
+            width: 120px;
+            height: 120px;
+            border-radius: 18px;
+            background: white;
+            box-shadow: var(--card-shadow);
+            cursor: grab;
+            overflow: hidden;
+            transition: all 0.25s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px solid transparent;
+        }
+
+        .animal-card:active {
+            cursor: grabbing;
+        }
+
+        .animal-card:hover {
+            box-shadow: var(--card-hover-shadow);
+            transform: translateY(-3px);
+            border-color: #4A90E2;
+        }
+
+        .animal-card.dragging {
+            opacity: 0.7;
+            transform: scale(1.05);
+            box-shadow: 0 12px 30px rgba(74, 144, 226, 0.35);
+            z-index: 100;
+            border-color: #4A90E2;
+            cursor: grabbing;
+        }
+
+        .animal-card.matched {
+            opacity: 0.4;
+            pointer-events: none;
+            cursor: default;
+            border-color: #27AE60;
+            transform: scale(0.95);
+            filter: grayscale(30%);
+        }
+
+        .animal-card.shake {
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            15% { transform: translateX(-8px); }
+            30% { transform: translateX(8px); }
+            45% { transform: translateX(-6px); }
+            60% { transform: translateX(6px); }
+            75% { transform: translateX(-3px); }
+            90% { transform: translateX(3px); }
+        }
+
+        .animal-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .words-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            justify-content: center;
+        }
+
+        .word-slot {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            border-radius: 16px;
+            padding: 14px 18px 14px 22px;
+            box-shadow: var(--card-shadow);
+            min-width: 170px;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+        }
+
+        .word-slot.matched {
+            border-color: #27AE60;
+            background: #F0FAF4;
+            box-shadow: 0 4px 16px rgba(39, 174, 96, 0.2);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.9); }
+            60% { transform: scale(1.06); }
+            100% { transform: scale(1); }
+        }
+
+        .word-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            position: relative;
+        }
+
+        .word-slot .word-text {
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2C3E50;
+            letter-spacing: 0.5px;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .error-count {
+            font-size: 0.75em;
+            font-weight: 600;
+            color: #E74C3C;
+            min-height: 18px;
+            line-height: 1;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .error-count.has-errors {
+            animation: errorPopIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes errorPopIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            60% { transform: scale(1.2); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .speaker-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: #4A90E2;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 3px 10px rgba(74, 144, 226, 0.3);
+            flex-shrink: 0;
+            position: relative;
+            z-index: 10;
+            outline: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .speaker-btn:hover {
+            background: #357ABD;
+            transform: scale(1.08);
+            box-shadow: 0 5px 18px rgba(74, 144, 226, 0.45);
+        }
+
+        .speaker-btn:active {
+            transform: scale(0.94);
+            background: #2C6AA0;
+        }
+
+        .speaker-btn svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+            pointer-events: none;
+        }
+
+        .speaker-btn.playing {
+            animation: pulse 0.8s infinite;
+            background: #E67E22;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(230, 126, 34, 0.5); }
+            50% { box-shadow: 0 0 0 16px rgba(230, 126, 34, 0); }
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal {
+            background: white;
+            border-radius: 24px;
+            padding: 40px 35px;
+            text-align: center;
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.25);
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-width: 450px;
+            width: 90%;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            50% { transform: scale(1.05); }
+            70% { transform: scale(0.95); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .modal .trophy {
+            font-size: 4em;
+            margin-bottom: 10px;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .modal h2 {
+            font-size: 1.8em;
+            color: #2C3E50;
+            margin-bottom: 8px;
+        }
+
+        .modal p {
+            color: #7F8C8D;
+            margin-bottom: 8px;
+            font-size: 1.05em;
+        }
+
+        .modal .error-summary {
+            background: #FFF5F5;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 20px;
+            font-size: 0.9em;
+            color: #E74C3C;
+            font-weight: 500;
+            line-height: 1.6;
+        }
+
+        .btn-restart {
+            background: #4A90E2;
+            color: white;
+            border: none;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 20px rgba(74, 144, 226, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .btn-restart:hover {
+            background: #357ABD;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 28px rgba(74, 144, 226, 0.5);
+        }
+
+        @media (max-width: 600px) {
+            .game-container {
+                padding: 25px 18px 20px;
+                border-radius: 22px;
+            }
+            .animal-card {
+                width: 90px;
+                height: 90px;
+                border-radius: 14px;
+            }
+            .word-slot {
+                padding: 10px 12px 10px 16px;
+                min-width: 140px;
+                gap: 8px;
+            }
+            .word-slot .word-text {
+                font-size: 1.1em;
+                min-width: 60px;
+            }
+            .speaker-btn {
+                width: 36px;
+                height: 36px;
+            }
+            .game-header h1 {
+                font-size: 1.6em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <div class="game-header">
+            <h1>🐾 Animal Match</h1>
+            <p class="subtitle">Drag the animal to its correct English name!</p>
+        </div>
+
+        <div class="progress-bar">
+            <span>Progress</span>
+            <div class="progress-dots" id="progressDots"></div>
+            <span id="progressText">0/6</span>
+        </div>
+
+        <div class="animals-area" id="animalsArea"></div>
+
+        <div class="words-area" id="wordsArea"></div>
+    </div>
+
+    <div class="modal-overlay" id="successModal" style="display: none;">
+        <div class="modal">
+            <div class="trophy">🏆</div>
+            <h2>Excellent Job!</h2>
+            <p>You matched all the animals correctly!</p>
+            <div class="error-summary" id="errorSummary"></div>
+            <button class="btn-restart" id="restartBtn">Play Again 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const animalsData = [
+                {id:'elephant',name:'Elephant',imageUrl:'https://images.unsplash.com/photo-1557050543-4d5f4e07ef46?w=400&h=400&fit=crop',word:'Elephant'},
+                {id:'lion',name:'Lion',imageUrl:'https://images.unsplash.com/photo-1614027164847-1b28cfe1df60?w=400&h=400&fit=crop',word:'Lion'},
+                {id:'panda',name:'Panda',imageUrl:'https://images.unsplash.com/photo-1564349683136-77e08dba1ef7?w=400&h=400&fit=crop',word:'Panda'},
+                {id:'eagle',name:'Eagle',imageUrl:'https://images.unsplash.com/photo-1611689342806-0863700ce1e4?w=400&h=400&fit=crop',word:'Eagle'},
+                {id:'dolphin',name:'Dolphin',imageUrl:'https://images.unsplash.com/photo-1607153333879-c174d265f1d2?w=400&h=400&fit=crop',word:'Dolphin'},
+                {id:'giraffe',name:'Giraffe',imageUrl:'https://images.unsplash.com/photo-1548506446-86bfddac5620?w=400&h=400&fit=crop',word:'Giraffe'}
+            ];
+
+            // ✅ 永久稳定发音：浏览器原生语音，GitHub Pages / 二维码 100% 可用
+           // 用本地mp3发音（你自己下载的音频）
+const pronunciationManager = {
+  currentButton: null,
+  isPlaying: false,
+  audioEl: null,
+
+  init() {
+    // 创建一个隐藏的audio元素，用于播放本地mp3
+    this.audioEl = new Audio();
+    this.audioEl.preload = 'auto';
+  },
+
+  speak(word, buttonElement) {
+    if (this.isPlaying) return;
+    this.stop();
+
+    // 单词转小写，拼接本地路径：audio/单词.mp3
+    const fileName = word.toLowerCase() + '.mp3';
+    this.audioEl.src = 'audio/' + fileName;
+
+    this.isPlaying = true;
+    this.currentButton = buttonElement;
+    if (buttonElement) buttonElement.classList.add('playing');
+
+    this.audioEl.play().catch(e => {
+      console.warn('播放失败：', e, '请检查文件是否存在：audio/' + fileName);
+    });
+
+    this.audioEl.onended = () => {
+      this.isPlaying = false;
+      if (this.currentButton) {
+        this.currentButton.classList.remove('playing');
+        this.currentButton = null;
+      }
+    };
+  },
+
+  stop() {
+    if (this.audioEl) {
+      this.audioEl.pause();
+      this.audioEl.currentTime = 0;
+    }
+    this.isPlaying = false;
+    if (this.currentButton) {
+      this.currentButton.classList.remove('playing');
+      this.currentButton = null;
+    }
+  }
+};
+
+// 初始化
+pronunciationManager.init();
+
+            function playSuccessSound() {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const notes = [523.25, 659.25, 783.99];
+                    notes.forEach((freq, i) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain); gain.connect(audioCtx.destination);
+                        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + i*0.1);
+                        gain.gain.setValueAtTime(0.3, audioCtx.currentTime + i*0.1);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + i*0.1 + 0.3);
+                        osc.start(audioCtx.currentTime + i*0.1);
+                        osc.stop(audioCtx.currentTime + i*0.1 + 0.3);
+                    });
+                } catch(e){}
+            }
+
+            let matchedPairs = new Set();
+            let errorCounters = {};
+            const animalsArea = document.getElementById('animalsArea');
+            const wordsArea = document.getElementById('wordsArea');
+            const progressDots = document.getElementById('progressDots');
+            const progressText = document.getElementById('progressText');
+            const successModal = document.getElementById('successModal');
+            const restartBtn = document.getElementById('restartBtn');
+            const errorSummary = document.getElementById('errorSummary');
+
+            function shuffleArray(arr){const s=[...arr];for(let i=s.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[s[i],s[j]]=[s[j],s[i]]}return s}
+
+            function initGame(){
+                pronunciationManager.stop(); matchedPairs.clear();
+                animalsData.forEach(a=>errorCounters[a.id]=0);
+                animalsArea.innerHTML=''; wordsArea.innerHTML=''; progressDots.innerHTML='';
+                animalsData.forEach(()=>{const d=document.createElement('span');d.className='progress-dot';progressDots.appendChild(d)});
+                updateProgress();
+                shuffleArray(animalsData).forEach(a=>animalsArea.appendChild(createAnimalCard(a)));
+                shuffleArray(animalsData).forEach(a=>wordsArea.appendChild(createWordSlot(a)));
+                successModal.style.display='none';
+            }
+
+            function createAnimalCard(animal){
+                const c=document.createElement('div');c.className='animal-card';c.draggable=true;c.dataset.animalId=animal.id;
+                const i=document.createElement('img');i.src=animal.imageUrl;i.alt=animal.name;i.draggable=false;i.loading='lazy';
+                i.onerror=function(){
+                    this.style.display='none';const p=document.createElement('div');p.className='placeholder-image';
+                    const e={elephant:'🐘',lion:'🦁',panda:'🐼',eagle:'🦅',dolphin:'🐬',giraffe:'🦒'};
+                    p.textContent=e[animal.id]||animal.name[0];c.appendChild(p);
+                };
+                c.appendChild(i);
+                c.addEventListener('dragstart',dragStart);c.addEventListener('dragend',dragEnd);
+                c.addEventListener('touchstart',touchStart,{passive:false});
+                c.addEventListener('touchmove',touchMove,{passive:false});
+                c.addEventListener('touchend',touchEnd);
+                return c;
+            }
+
+            function createWordSlot(animal){
+                const s=document.createElement('div');s.className='word-slot';s.dataset.animalId=animal.id;
+                const wc=document.createElement('div');wc.className='word-content';
+                const wt=document.createElement('span');wt.className='word-text';wt.textContent=animal.name;
+                const ed=document.createElement('span');ed.className='error-count';ed.id='error-'+animal.id;
+                wc.appendChild(wt);wc.appendChild(ed);
+                const btn=document.createElement('button');btn.className='speaker-btn';btn.type='button';
+                btn.innerHTML=`<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>`;
+                btn.addEventListener('click',(e)=>{e.preventDefault();pronunciationManager.speak(animal.word,btn);});
+                s.appendChild(wc);s.appendChild(btn);
+                s.addEventListener('dragover',dragOver);s.addEventListener('drop',drop);
+                return s;
+            }
+
+            function updateErrorDisplay(id){const e=document.getElementById('error-'+id);if(!e)return;const n=errorCounters[id]||0;e.textContent=n>0?`❌ ${n} mistake${n>1?'s':''}`:'';e.classList.toggle('has-errors',n>0)}
+
+            let dragEl=null;function dragStart(){if(this.classList.contains('matched'))return;dragEl=this;this.classList.add('dragging')}
+            function dragEnd(){if(dragEl)dragEl.classList.remove('dragging');dragEl=null}
+            function dragOver(e){e.preventDefault()}
+            function drop(e){e.preventDefault();const t=e.currentTarget;const aid=e.dataTransfer.getData('text/plain');const card=document.querySelector(`.animal-card[data-animal-id="${aid}"]`);aid===t.dataset.animalId?correct(card,t,aid):wrong(card,t.dataset.animalId);dragEnd()}
+
+            let touchEl=null;function touchStart(e){e.preventDefault();if(this.classList.contains('matched'))return;touchEl=this;this.classList.add('dragging')}
+            function touchMove(e){e.preventDefault()}
+            function touchEnd(e){e.preventDefault();if(!touchEl)return;const t=document.elementFromPoint(e.changedTouches[0].clientX,e.changedTouches[0].clientY)?.closest('.word-slot');if(t){touchEl.dataset.animalId===t.dataset.animalId?correct(touchEl,t,touchEl.dataset.animalId):wrong(touchEl,t.dataset.animalId)}touchEl.classList.remove('dragging');touchEl=null}
+
+            function correct(card,slot,id){if(matchedPairs.has(id))return;matchedPairs.add(id);card.classList.add('matched');card.draggable=false;slot.classList.add('matched');playSuccessSound();updateProgress();if(matchedPairs.size===animalsData.length)setTimeout(()=>{pronunciationManager.stop();showSuccess()},600)}
+            function wrong(card,id){if(!card||!id)return;errorCounters[id]++;updateErrorDisplay(id);card.classList.add('shake');setTimeout(()=>card.classList.remove('shake'),500)}
+            function updateProgress(){const ds=progressDots.querySelectorAll('.progress-dot');ds.forEach((d,i)=>d.classList.toggle('completed',i<matchedPairs.size));progressText.textContent=`${matchedPairs.size}/${animalsData.length}`}
+            function showSuccess(){const total=Object.values(errorCounters).reduce((a,c)=>a+c,0);errorSummary.innerHTML=total===0?'🎉 Perfect! No mistakes at all!':`📊 <strong>Mistake Summary:</strong><br>${animalsData.filter(a=>errorCounters[a.id]>0).map(a=>`• <strong>${a.name}</strong>: ${errorCounters[a.id]} mistake${errorCounters[a.id]>1?'s':''}`).join('<br>')}<br><br>Total: <strong>${total}</strong> mistake${total>1?'s':''} - Keep practicing! 💪`;successModal.style.display='flex'}
+            restartBtn.onclick=initGame;successModal.onclick=e=>e.target===successModal&&initGame();
+            document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>e.preventDefault());
+            initGame();
+        })();
+    </script>
+</body>
+</html>
